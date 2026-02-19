@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0b0f14"/>
+  <rect x="40" y="40" width="432" height="432" rx="80" fill="#151d27"/>
+  <!-- Heart pulse line -->
+  <polyline points="60,256 160,256 200,140 240,360 280,200 310,256 452,256"
+    fill="none" stroke="#00c9a7" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- % symbol -->
+  <text x="256" y="420" text-anchor="middle" font-family="Georgia,serif" font-size="90" font-weight="700" fill="#00c9a7" opacity="0.25">%</text>
+</svg>

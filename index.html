@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PP Valsalva">
+<meta name="theme-color" content="#0b0f14">
+<meta name="description" content="Calculates % change in pulse pressure before and after Valsalva to predict fluid responsiveness.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Pulse Pressure Valsalva Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0f14;
+    --surface: #111820;
+    --card: #151d27;
+    --border: #1e2d3d;
+    --accent: #00c9a7;
+    --accent2: #e05c5c;
+    --text: #e8edf2;
+    --muted: #5a7a96;
+    --label: #8ba8c0;
+    --glow: rgba(0, 201, 167, 0.18);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px calc(80px + env(safe-area-inset-bottom)) 16px;
+    padding-top: calc(48px + env(safe-area-inset-top));
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -30vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80vw;
+    height: 60vh;
+    background: radial-gradient(ellipse, rgba(0,201,167,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  header .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text);
+  }
+
+  header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 420px;
+    line-height: 1.6;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    width: 100%;
+    max-width: 760px;
+    animation: fadeUp 0.7s 0.1s ease both;
+  }
+
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .card.before::before { background: linear-gradient(90deg, #2a5a9f, #00c9a7); }
+  .card.after::before  { background: linear-gradient(90deg, #a0522d, #e05c5c); }
+
+  .card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-label .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .card.before .dot { background: #00c9a7; }
+  .card.after  .dot { background: var(--accent2); }
+
+  .field { margin-bottom: 18px; }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--label);
+    margin-bottom: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .input-wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--glow);
+  }
+
+  .input-wrap input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    padding: 12px 14px;
+    width: 100%;
+  }
+
+  .input-wrap input::placeholder { color: #2a3d52; }
+
+  .input-wrap .unit {
+    padding: 0 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  .result-box {
+    margin-top: 22px;
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 66px;
+  }
+
+  .result-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .result-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    transition: all 0.4s ease;
+    min-width: 80px;
+    text-align: right;
+  }
+
+  .result-value .unit-sm {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  .card.before .result-value { color: #00c9a7; }
+  .card.after  .result-value { color: var(--accent2); }
+
+  .comparison {
+    width: 100%;
+    max-width: 760px;
+    margin-top: 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    animation: fadeUp 0.7s 0.2s ease both;
+    display: none;
+  }
+
+  .comparison.visible { display: block; }
+
+  .comparison h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+
+  .bar-section { margin-bottom: 18px; }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 8px;
+  }
+
+  .bar-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    width: 52px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--surface);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.7s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  .bar-fill.b { background: linear-gradient(90deg, #2a5a9f, #00c9a7); }
+  .bar-fill.a { background: linear-gradient(90deg, #a0522d, #e05c5c); }
+
+  .bar-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    width: 52px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .pct-panel {
+    width: 100%;
+    max-width: 760px;
+    margin-top: 28px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 32px 40px;
+    text-align: center;
+    animation: fadeUp 0.7s 0.2s ease both;
+  }
+
+  .pct-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .pct-big {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(64px, 14vw, 96px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--muted);
+    transition: color 0.4s ease;
+    margin-bottom: 12px;
+  }
+
+  .pct-big.drop    { color: #00c9a7; }
+  .pct-big.rise    { color: var(--accent2); }
+  .pct-big.neutral { color: var(--muted); }
+
+  .pct-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    margin-bottom: 28px;
+  }
+
+  .pct-interp {
+    font-size: 14px;
+    color: var(--label);
+    line-height: 1.7;
+    max-width: 480px;
+    margin: 0 auto;
+    border-top: 1px solid var(--border);
+    padding-top: 22px;
+    display: none;
+  }
+
+  .pct-interp.visible { display: block; }
+
+  .badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 99px;
+    margin-bottom: 10px;
+  }
+
+  .badge.normal   { background: rgba(0,201,167,0.12); color: #00c9a7; border: 1px solid rgba(0,201,167,0.3); }
+  .badge.abnormal { background: rgba(224,92,92,0.12); color: #e05c5c; border: 1px solid rgba(224,92,92,0.3); }
+  .badge.neutral  { background: rgba(90,122,150,0.12); color: var(--muted); border: 1px solid rgba(90,122,150,0.3); }
+
+  .pct-big.drop    { color: #00c9a7; }
+  .pct-big.rise    { color: var(--accent2); }
+  .pct-big.neutral { color: var(--muted); }
+
+  .disclaimer {
+    margin-top: 40px;
+    font-size: 11px;
+    color: #2a3d52;
+    text-align: center;
+    max-width: 500px;
+    line-height: 1.6;
+    animation: fadeUp 0.7s 0.3s ease both;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Animated placeholder glow for empty result */
+  .empty-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: #2a3d52;
+    font-style: normal;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Clinical Tool</div>
+  <h1>Pulse Pressure<br>Valsalva Calculator</h1>
+  <p>Enter systolic and diastolic readings taken before and after a Valsalva maneuver to assess hemodynamic response.</p>
+</header>
+
+<div class="grid">
+  <!-- BEFORE -->
+  <div class="card before">
+    <div class="card-label"><span class="dot"></span> Before Valsalva</div>
+    <div class="field">
+      <label>Systolic Pressure</label>
+      <div class="input-wrap">
+        <input type="number" id="before-sys" placeholder="120" min="0" max="300" oninput="calc()">
+        <span class="unit">mmHg</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>Diastolic Pressure</label>
+      <div class="input-wrap">
+        <input type="number" id="before-dia" placeholder="80" min="0" max="200" oninput="calc()">
+        <span class="unit">mmHg</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- AFTER -->
+  <div class="card after">
+    <div class="card-label"><span class="dot"></span> After Valsalva</div>
+    <div class="field">
+      <label>Systolic Pressure</label>
+      <div class="input-wrap">
+        <input type="number" id="after-sys" placeholder="100" min="0" max="300" oninput="calc()">
+        <span class="unit">mmHg</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>Diastolic Pressure</label>
+      <div class="input-wrap">
+        <input type="number" id="after-dia" placeholder="70" min="0" max="200" oninput="calc()">
+        <span class="unit">mmHg</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PERCENTAGE CHANGE OUTPUT -->
+<div class="pct-panel" id="pct-panel">
+  <div class="pct-eyebrow">Percentage Change in Pulse Pressure</div>
+  <div class="pct-big" id="pct-hero">—</div>
+  <div class="pct-sub" id="pct-direction">Fill in all four fields above</div>
+  <div class="pct-interp" id="interp"></div>
+</div>
+
+<p class="disclaimer">⚠ This tool is for educational and clinical reference only. Always interpret results in the context of a full clinical assessment. Not a substitute for professional medical judgment.</p>
+
+<script>
+  function calc() {
+    const bSys = parseFloat(document.getElementById('before-sys').value);
+    const bDia = parseFloat(document.getElementById('before-dia').value);
+    const aSys = parseFloat(document.getElementById('after-sys').value);
+    const aDia = parseFloat(document.getElementById('after-dia').value);
+
+    const bPP = (!isNaN(bSys) && !isNaN(bDia)) ? bSys - bDia : null;
+    const aPP = (!isNaN(aSys) && !isNaN(aDia)) ? aSys - aDia : null;
+
+    const comp = document.getElementById('pct-panel');
+    if (bPP !== null && aPP !== null) {
+      updateComparison(bPP, aPP);
+    }
+  }
+
+  function updateComparison(bPP, aPP) {
+    const diff = aPP - bPP;
+    const pctRaw = bPP !== 0 ? (diff / bPP) * 100 : null;
+    const pct    = pctRaw !== null ? pctRaw.toFixed(1) : null;
+
+    const hero = document.getElementById('pct-hero');
+    const sub  = document.getElementById('pct-direction');
+    const interp = document.getElementById('interp');
+
+    let cls;
+    if (pct !== null && Math.abs(parseFloat(pct)) >= 55) cls = 'drop';
+    else if (pct !== null && Math.abs(parseFloat(pct)) > 0)  cls = 'rise';
+    else                cls = 'neutral';
+
+    hero.className = 'pct-big ' + cls;
+
+    if (pct !== null) {
+      const arrow = diff < 0 ? '↓' : diff > 0 ? '↑' : '→';
+      hero.textContent = arrow + ' ' + Math.abs(pct) + '%';
+      sub.textContent  = diff < 0 ? 'decrease after Valsalva' : diff > 0 ? 'increase after Valsalva' : 'no change';
+    } else {
+      hero.textContent = '—';
+      sub.textContent  = 'unable to calculate';
+    }
+
+    let badgeClass, badge, message;
+    const absPct = pct !== null ? Math.abs(parseFloat(pct)) : null;
+
+    if (absPct !== null && absPct >= 55) {
+      badgeClass = 'normal';
+      badge = 'Fluid Responsive (≥55%)';
+      message = `A pulse pressure change of <strong>${Math.abs(pct)}%</strong> meets or exceeds the 55% threshold identified by Min et al. (2017) as predictive of fluid responsiveness in open-chest conditions (AUC 0.88, sensitivity 91%, specificity 79%). This result suggests the patient is likely to respond to volume expansion with a clinically meaningful increase in cardiac index.`;
+    } else if (absPct !== null && absPct > 0) {
+      badgeClass = 'abnormal';
+      badge = 'Likely Non-Responsive (&lt;55%)';
+      message = `A pulse pressure change of <strong>${Math.abs(pct)}%</strong> falls below the 55% threshold identified by Min et al. (2017). In that prospective study of off-pump CABG patients post-sternotomy, a PPVVM below 55% was associated with non-response to fluid loading. Fluid administration may not result in a meaningful increase in cardiac index.`;
+    } else {
+      badgeClass = 'neutral';
+      badge = 'Indeterminate';
+      message = `Unable to calculate a meaningful percentage change. Ensure all four blood pressure values are entered correctly. Per Min et al. (2017), a valid Valsalva manoeuvre requires sustained airway pressure of 30 cmH₂O for 10 seconds to adequately augment pulse pressure variation.`;
+    }
+
+    interp.innerHTML = `<span class="badge ${badgeClass}">${badge}</span><br>${message}<br><br><span style="font-size:11px;color:var(--muted);">Reference: Min JJ et al. <em>Eur J Anaesthesiol.</em> 2017;34(5):254–261. doi:10.1097/EJA.0000000000000613</span>`;
+    interp.classList.add('visible');
+  }
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+</script>
+</body>
+</html>
